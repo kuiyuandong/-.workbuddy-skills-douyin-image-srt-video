@@ -31,6 +31,25 @@ content-mass-production backbone for matrix accounts.
 
 ## Workflow
 
+### Step 0 — Fact-check the script (exam / official content)
+
+Before running the build, if the SRT contains exam, policy, or official claims, verify every line
+against the authoritative source. Today's validated ingestion flow for a scanned/official PDF:
+
+- **Scanned PDF has no text layer:** `pdftotext` / `pdfplumber` return only page breaks. Do NOT assume
+  the model "cannot see images" — the model CAN read PNG screenshots. Two ways to ingest a scanned PDF:
+  1. Render to PNG locally: `pip install pymupdf` then `python scripts/pdf_to_png.py source.pdf out_dir/`
+     (PyMuPDF renders every page; `pdftoppm` may be absent in this environment).
+  2. Ask the user to screenshot the relevant pages and Read them directly.
+- Read each page, compare against the SRT cues, and mark each claim as confirmed / unverified / wrong.
+- **Comparison framing:** many exam-short claims are "vs last year" (e.g. score ratio changed from 4:6 to
+  5:5, or "understanding/familiarity/mastery" tiers merged into "mastery"). These are valid ONLY as a
+  comparison; in the voiceover say "compared to last year" so viewers don't mistake them for this-year
+  official text.
+- **Non-official wording:** avoid unofficial shorthand like "科目四" (the official 大纲 has no such
+  label). Prefer precise phrasing, e.g. "content tiers removed: from 了解/熟悉/掌握 unified to 掌握".
+- Only run Step 2+ after the user confirms the corrected SRT.
+
 ### Step 1 — Gather inputs
 
 Ordered image list (pass as positional args **in the exact intended order**; do NOT rely on filename
@@ -108,8 +127,15 @@ subtitles render and layout is correct.
 5. **Tencent TTS exhaustion:** if the brand voice is required but returns `PkgExhausted`, fall back to
    edge-tts and flag to the user.
 6. **Fact-check before publish:** when the SRT text is exam/official content, verify claims against the
-   user's published articles before shipping — mismatched claims (e.g. service-standard version year)
-   damage a credential brand. Synthesize from the SRT only after the user confirms or accepts the risk.
+   authoritative source (Step 0) before shipping — mismatched claims (e.g. a wrong service-standard year,
+   or a "科目四" label the official 大纲 never uses) damage a credential brand. Synthesize from the SRT
+   only after the user confirms or accepts the risk.
+7. **Scanned PDF / no text layer:** `pdftotext` and `pdfplumber` extract nothing from an image-only PDF —
+   you get only page breaks. To read it: render pages to PNG with `pymupdf` (`pip install pymupdf`;
+   `pdftoppm` is often missing here) and Read the PNGs, OR ask the user to screenshot pages. Do not give
+   up citing "no OCR".
+8. **Model sees images:** this session's model reads PNG/JPG via the Read tool. An image-only PDF failing
+   text extraction is NOT the same as "can't see images". Use the PDF→PNG route or screenshots.
 
 ## Variations
 
