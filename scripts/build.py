@@ -99,17 +99,36 @@ def main():
     def sec2ass(x):
         h = int(x // 3600); m = int((x % 3600) // 60); s = x % 60
         return f"{h:01d}:{m:02d}:{s:06.2f}".replace(".", ".")
+
+    # ASS WrapStyle 0 对无空格中文不会自动断行，必须按字符宽度手动插 \N。
+    def wrap_text(text, fontsize=58, max_px=1000):
+        def cw(ch):
+            return fontsize * 0.95 if "\u4e00" <= ch <= "\u9fff" else fontsize * 0.55
+        lines, cur, cur_w = [], "", 0
+        for ch in text:
+            w = cw(ch)
+            if cur_w + w > max_px and cur:
+                lines.append(cur)
+                cur, cur_w = ch, w
+            else:
+                cur += ch
+                cur_w += w
+        if cur:
+            lines.append(cur)
+        return "\\N".join(lines)
+
     with open(ass_path, "w", encoding="utf-8") as f:
         f.write("[Script Info]\nScriptType: v4.00+\nWrapStyle: 0\nScaledBorderAndShadow: yes\n")
         f.write("PlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\n")
         f.write("Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, "
                 "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
                 "Alignment, MarginL, MarginR, MarginV, Encoding\n")
-        # 醒目字幕：亮黄字 + 加粗 + 粗黑描边 + 阴影；WrapStyle 0 保证长句自动换行不裁切。
+        # 醒目字幕：亮黄字 + 加粗 + 粗黑描边 + 阴影；配合 wrap_text 强制中文换行。
         f.write("Style: Default,Microsoft YaHei,58,&H0000FFFF,&H00000000,&H50000000,1,0,0,0,100,100,0,0,1,4,1,2,40,40,360,1\n\n")
         f.write("[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
         for s, e, t in cues:
-            f.write(f"Dialogue: 0,{sec2ass(s)},{sec2ass(e)},Default,,0,0,0,,{t}\n")
+            wt = wrap_text(t)
+            f.write(f"Dialogue: 0,{sec2ass(s)},{sec2ass(e)},Default,,0,0,0,,{wt}\n")
 
     # ---- image slots via cue->image mapping ----
     # assign each cue to image index = floor(cue_idx * n_img / n_cue)

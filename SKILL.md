@@ -74,7 +74,8 @@ Concatenate all cue segments (`-f concat -safe 0`) into `full_audio.wav` (~60s f
 Convert the SRT to ASS with styling optimized for mobile short-video legibility:
 Microsoft YaHei **58px bold**, bright yellow `&H0000FFFF`, black outline `&H00000000`,
 `Outline=4` (thick), semi-transparent black shadow `&H50000000`, `Alignment=2` (bottom-center),
-`MarginV=360`, `WrapStyle=0` (smart line wrap so long Chinese lines break instead of being clipped).
+`MarginV=360`, and pre-wrap long Chinese lines with hard `\\N` breaks (ASS/libass will not auto-break
+Chinese without spaces).
 `PlayResX=1080 PlayResY=1920`. Keep times in `h:mm:ss.cc`.
 
 ### Step 4 — Map images to time slots
@@ -121,9 +122,10 @@ subtitles render and layout is correct.
    Write `subs.ass` next to the output and pass the **relative** name `subtitles=subs.ass`, running
    ffmpeg with `cwd=<output dir>`. Without `cwd` the relative lookup fails (`No such file or
    directory`).
-4. **WrapStyle 2 clips Chinese lines:** the original ASS used `WrapStyle=2`, which does not auto-wrap
-   long Chinese sentences; text could overflow or be cropped. Use `WrapStyle=0` so lines wrap within
-   the margins and stay inside the screen.
+4. **ASS does not auto-wrap Chinese:** libass / WrapStyle=0 will not break a long Chinese sentence
+   that has no spaces; the line can overflow and be cropped by the screen edge. Always pre-wrap
+   Chinese subtitle text by character width and insert `\\N` hard line breaks before writing the ASS
+   Dialogue lines.
 5. **Tencent TTS exhaustion:** if the brand voice is required but returns `PkgExhausted`, fall back to
    edge-tts and flag to the user.
 6. **Fact-check before publish:** when the SRT text is exam/official content, verify claims against the
